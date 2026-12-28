@@ -1,6 +1,7 @@
 import React,{useEffect,useState} from 'react';
-import {ActivityIndicator,Alert,Image,ImageBackground,Linking,Pressable,SafeAreaView,ScrollView,Share,StyleSheet,Text,TextInput,View,useColorScheme} from 'react-native';
+import {ActivityIndicator,Alert,Image,ImageBackground,Linking,Pressable,ScrollView,Share,StyleSheet,Text,TextInput,View,useColorScheme} from 'react-native';
 import {StatusBar} from 'expo-status-bar';
+import {SafeAreaProvider,SafeAreaView,initialWindowMetrics} from 'react-native-safe-area-context';
 import {Ionicons} from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as DocumentPicker from 'expo-document-picker';
@@ -43,6 +44,10 @@ function useData(name:Collection,user?:Identity,scoped=false){
 function Feedback({message}:{message:string}){return message?<Text accessibilityLiveRegion="polite" style={{color:'#369bed'}}>{message}</Text>:null;}
 
 export default function App(){
+  return <SafeAreaProvider initialMetrics={initialWindowMetrics}><AppScreen/></SafeAreaProvider>;
+}
+
+function AppScreen(){
   const system=useColorScheme();
   const [theme,setTheme]=useState<'dark'|'light'>();
   const scheme=theme??system??'dark';
@@ -187,7 +192,7 @@ export default function App(){
   return <SafeAreaView style={s.root}><StatusBar style={scheme==='light'?'dark':'light'}/><View style={s.top}><Image source={require('./assets/icon.png')} style={s.brandImage}/>{txt('NXTRONICS',s.brand)}{platform.mode==='demo'&&hint('Demo')}</View>
     <ScrollView key={tab} keyboardShouldPersistTaps="handled" contentContainerStyle={s.scroll}>
       <Feedback message={message}/>{form&&user?<MobileRequest key={form.collection+form.title} form={form} settings={settings} user={user} contact={profile?.contact} c={c} onClose={sent=>{setForm(undefined);if(sent){setTab('My Requests');setQueue(form.collection);setMessage('Request submitted.');}}}/>:content()}
-    </ScrollView><View style={s.nav}>{tabs.map((item,index)=><Pressable accessibilityRole="tab" accessibilityState={{selected:tab===item}} key={item} onPress={()=>navigate(item)} style={s.navItem}><Ionicons name={icons[index]} size={21} color={tab===item?c.accent:c.muted}/><Text style={{color:tab===item?c.accent:c.muted,fontSize:11,fontWeight:'700'}}>{item}</Text></Pressable>)}</View>
+    </ScrollView><View style={s.nav}>{tabs.map((item,index)=><Pressable accessibilityRole="tab" accessibilityLabel={item} accessibilityState={{selected:tab===item}} key={item} onPress={()=>navigate(item)} style={s.navItem}><Ionicons name={icons[index]} size={21} color={tab===item?c.accent:c.muted}/><Text style={{color:tab===item?c.accent:c.muted,fontSize:11,fontWeight:'700'}}>{item}</Text></Pressable>)}</View>
   </SafeAreaView>;
 }
 
@@ -260,7 +265,7 @@ function MobileRequest({form,settings,user,contact:knownContact,c,onClose}:{form
   </View>;
 }
 const styles=(c:typeof darkColors)=>StyleSheet.create({
-  root:{flex:1,backgroundColor:c.bg,paddingTop:28},top:{paddingHorizontal:18,paddingVertical:12,borderBottomWidth:1,borderColor:c.line,flexDirection:'row',alignItems:'center',gap:10},
+  root:{flex:1,backgroundColor:c.bg},top:{paddingHorizontal:18,paddingVertical:12,borderBottomWidth:1,borderColor:c.line,flexDirection:'row',alignItems:'center',gap:10},
   brand:{fontWeight:'900',letterSpacing:1.2,flex:1},brandImage:{width:32,height:32,borderRadius:8},scroll:{padding:16,gap:14,paddingBottom:28},
   onboard:{flex:1,justifyContent:'center',padding:28,gap:15},logo:{width:88,height:88,borderRadius:19},text:{color:c.text,fontSize:15},muted:{color:c.muted,fontSize:14},
   section:{fontSize:24,fontWeight:'800',color:c.text},heading:{fontSize:19,fontWeight:'700'},price:{fontSize:18,fontWeight:'800',color:c.accent},label:{color:c.text,fontSize:14,fontWeight:'600'},
