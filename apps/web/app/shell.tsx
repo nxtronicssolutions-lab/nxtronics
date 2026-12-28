@@ -6,7 +6,9 @@ import {getAuth,onIdTokenChanged,signOut} from 'firebase/auth';
 import {CircuitBoard, Smartphone, ShoppingBag, UserRound, Moon, Sun, Menu, X, ArrowUpRight} from 'lucide-react';
 import {makePlatform,identity,demoIdentity,type Identity,type Collection,type Entry} from '@nxtronics/shared';
 
-export const platform = makePlatform(process.env.NEXT_PUBLIC_MODE==='firebase'?'firebase':'demo',{
+const mode=process.env.NEXT_PUBLIC_MODE;
+const demoMode=mode==='demo'||(!mode&&process.env.NODE_ENV==='development');
+export const platform = makePlatform(demoMode?'demo':'firebase',{
   get:async key=>typeof window==='undefined'?null:localStorage.getItem(key),
   set:async (key,value)=>{localStorage.setItem(key,value);},
 },{

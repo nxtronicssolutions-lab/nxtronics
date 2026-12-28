@@ -4,7 +4,9 @@ import {makePlatform} from '@nxtronics/shared';
 const nativeAuth = FirebaseAuth as typeof FirebaseAuth & {
   getReactNativePersistence: (store:typeof AsyncStorage)=>FirebaseAuth.Persistence;
 };
-export const platform=makePlatform(process.env.EXPO_PUBLIC_MODE==='firebase'?'firebase':'demo',{
+const mode=process.env.EXPO_PUBLIC_MODE;
+const demoMode=mode==='demo'||(!mode&&__DEV__);
+export const platform=makePlatform(demoMode?'demo':'firebase',{
   get:key=>AsyncStorage.getItem(key),set:(key,value)=>AsyncStorage.setItem(key,value),
 },{
   apiKey:process.env.EXPO_PUBLIC_FIREBASE_API_KEY,
