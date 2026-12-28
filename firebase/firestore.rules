@@ -1,0 +1,73 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function admin() { return signedIn() && request.auth.token.admin == true; }
+    function own(data) { return signedIn() && data.ownerId == request.auth.uid; }
+    function text(value, min, max) { return value is string && value.size() >= min && value.size() <= max; }
+    function publicData(name) { return name in ['products','categories','inventory','internships','trainingPrograms','projects','settings']; }
+    function requestData(name) { return name in ['orders','printRequests','applications','enrollments','supportTickets']; }
+    function customerData(name) { return requestData(name) || name in ['certificates','notifications']; }
+    function basic(id) {
+      let data = request.resource.data;
+      return own(data) && data.id == id && text(data.title,3,160) &&
+        text(data.description,5,5000) && data.status == 'Submitted' && text(data.createdAt,10,40);
+    }
+    function allowsReference(data) {
+      return !('reference' in data) || text(data.reference,1,160);
+    }
+    function validPrint(data) {
+      return data.keys().hasOnly(['id','title','description','ownerId','createdAt','status','material','color','quantity','weight','filePath','fileName']) &&
+        data.material in ['PLA','PETG','ABS','TPU'] && data.color in ['Black','White','Electric Blue','Natural'] &&
+        data.weight is number && data.weight >= 0 && data.weight <= 50000 &&
+        data.quantity is int && data.quantity >= 1 && data.quantity <= 1000 &&
+        ((!('filePath' in data) && !('fileName' in data)) ||
+          (data.filePath is string && data.filePath.matches('^models/' + request.auth.uid + '/[a-zA-Z0-9-]+[.](stl|obj|3mf)$') &&
+           text(data.fileName,1,255)));
+    }
+    function validRequest(name, id) {
+      let data = request.resource.data;
+      return basic(id) && (
+        (name == 'printRequests' && validPrint(data)) ||
+        (name == 'orders' && data.keys().hasOnly(['id','title','description','ownerId','createdAt','status','items']) &&
+          data.items is list && data.items.size() > 0 && data.items.size() <= 100) ||
+        (name in ['applications','enrollments','supportTickets'] &&
+          data.keys().hasOnly(['id','title','description','ownerId','createdAt','status','reference']) &&
+          allowsReference(data)));
+    }
+    function profile(uid) {
+      let data = request.resource.data;
+      return signedIn() && request.auth.uid == uid && own(data) && data.id == uid &&
+        data.keys().hasOnly(['id','title','ownerId','createdAt','name','wishlist','cart','resource']) &&
+        text(data.title,1,320) && text(data.createdAt,10,40) &&
+        (!('name' in data) || text(data.name,2,100)) &&
+        (!('wishlist' in data) || (data.wishlist is list && data.wishlist.size() <= 300)) &&
+        (!('cart' in data) || (data.cart is map && data.cart.size() <= 100)) &&
+        (!('resource' in data) || text(data.resource,1,4096));
+    }
+    match /{name}/{id} {
+      allow read: if publicData(name) || (customerData(name) && own(resource.data));
+      allow create: if requestData(name) && validRequest(name,id);
+      allow read, write: if admin() && (publicData(name) || customerData(name) || name == 'quotations');
+    }
+    match /users/{uid} {
+      allow get: if (signedIn() && request.auth.uid == uid) || admin();
+      allow list: if admin() || own(resource.data);
+      allow create, update: if profile(uid) || admin();
+    }
+    match /quotations/{id} {
+      allow read: if own(resource.data) && resource.data.status == 'Approved';
+    }
+    match /certificateVerification/{id} {
+      allow get: if true;
+      allow create, update: if admin() &&
+        request.resource.data.keys().hasOnly(['title','status','createdAt']) &&
+        request.resource.data.status == 'Issued';
+      allow delete: if admin();
+    }
+    match /auditLogs/{id} {
+      allow read: if admin();
+      allow create: if admin() && own(request.resource.data);
+    }
+  }
+}

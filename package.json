@@ -1,0 +1,17 @@
+{
+  "name": "nxtronics",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "npm run dev -w @nxtronics/web",
+    "build": "npm run build -w @nxtronics/web",
+    "check": "npm run check --workspaces",
+    "test": "node --experimental-strip-types --test tests/*.test.mjs"
+  }
+}
