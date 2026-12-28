@@ -17,7 +17,10 @@ export const platform = makePlatform(demoMode?'demo':'firebase',{
   projectId:process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
   storageBucket:process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
   appId:process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
-},getAuth);
+  messagingSenderId:process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
+  measurementId:process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID,
+},getAuth,process.env.NEXT_PUBLIC_FIREBASE_STORAGE_ENABLED==='true',
+  process.env.NODE_ENV==='development'&&process.env.NEXT_PUBLIC_FIREBASE_EMULATORS==='true');
 
 const Session = createContext({user:null as Identity|null,loading:true,profile:undefined as Entry|undefined,
   demo:(_admin:boolean)=>{},logout:async()=>{},update:async (_value:Partial<Entry>)=>{}});
@@ -63,6 +66,10 @@ export function Shell({children}:{children:React.ReactNode}) {
     void platform.ensureProfile(user).catch(()=>{});
     return platform.watch('users',rows=>setProfile(rows.find(row=>row.id===user.uid)),()=>{},user);
   },[user]);
+  useEffect(()=>{
+    if(!platform.app||!process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID)return;
+    void import('firebase/analytics').then(async ({getAnalytics,isSupported})=>{if(platform.app&&await isSupported())getAnalytics(platform.app);}).catch(()=>{});
+  },[]);
   useEffect(()=>{document.documentElement.dataset.theme=light?'light':'dark';},[light]);
   const settings={
     user,loading,profile:profile?.id===user?.uid?profile:undefined,
@@ -85,7 +92,7 @@ export function Shell({children}:{children:React.ReactNode}) {
   return <Session.Provider value={settings}>
     <header className="site-header"><div className="wrap nav">
       <Brand/><nav className={open?'site-nav open':'site-nav'} aria-label="Main navigation">
-        {[['Home','/'],['Marketplace','/store'],['3D Printing','/printing'],['Internships','/internships'],['Projects','/projects'],['Android app','/download']].map(([label,href])=><Link key={href} href={href} className={(path===href?'active ':'')+(href==='/download'?'mobile-download':'')} onClick={()=>setOpen(false)}>{label}</Link>)}
+        {[['Home','/'],['Marketplace','/store'],['3D Printing','/printing'],['Internships','/internships'],['Projects','/projects'],['Submit Project','/submit-project'],['Android app','/download']].map(([label,href])=><Link key={href} href={href} className={(path===href?'active ':'')+(href==='/download'?'mobile-download':'')} onClick={()=>setOpen(false)}>{label}</Link>)}
       </nav>
       <div className="nav-tools">
         <button className="icon-button theme" aria-label="Toggle color theme" onClick={()=>{localStorage.setItem('nx-theme',light?'dark':'light');setLight(!light);}}>{light?<Moon size={18}/>:<Sun size={18}/>}</button>

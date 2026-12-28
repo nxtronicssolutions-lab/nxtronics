@@ -14,7 +14,8 @@ export const platform=makePlatform(demoMode?'demo':'firebase',{
   projectId:process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID,
   storageBucket:process.env.EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET,
   appId:process.env.EXPO_PUBLIC_FIREBASE_APP_ID,
+  messagingSenderId:process.env.EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
 },app=>{
   try{return FirebaseAuth.initializeAuth(app,{persistence:nativeAuth.getReactNativePersistence(AsyncStorage)});}
   catch(error){if((error as {code?:string}).code==='auth/already-initialized')return FirebaseAuth.getAuth(app);throw error;}
-});
+},process.env.EXPO_PUBLIC_FIREBASE_STORAGE_ENABLED==='true');

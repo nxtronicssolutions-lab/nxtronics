@@ -1,9 +1,10 @@
 import { z } from 'zod';
+import type { Contact } from './launch';
 
 export const publicCollections = ['products','categories','inventory','internships','trainingPrograms','projects','settings'] as const;
-export const privateCollections = ['orders','printRequests','quotations','applications','enrollments','certificates','notifications','supportTickets'] as const;
+export const privateCollections = ['orders','hardwareRequests','projectRequests','printRequests','quotations','applications','internshipApplications','enrollments','certificates','notifications','supportTickets'] as const;
 export type PrivateCollection = typeof privateCollections[number];
-export type Collection = typeof publicCollections[number] | PrivateCollection | 'users' | 'auditLogs';
+export type Collection = typeof publicCollections[number] | PrivateCollection | 'users' | 'auditLogs' | 'projectPrivate' | 'payments';
 
 export interface Entry {
   id: string;
@@ -28,6 +29,27 @@ export interface Entry {
   name?: string;
   wishlist?: string[];
   cart?: Record<string, number>;
+  contact?: Contact;
+  requirements?: string;
+  technical?: string;
+  budget?: number;
+  expectedDate?: string;
+  team?: 'Individual'|'Group';
+  teamSize?: number;
+  instructions?: string;
+  consent?: boolean;
+  referencePath?: string;
+  referenceName?: string;
+  preferredDuration?: string;
+  skills?: string;
+  quotation?: number;
+  finalPrice?: number;
+  deadline?: string;
+  archived?: boolean;
+  advance?: number;
+  remainingPayment?: number;
+  notes?: string;
+  communication?: string;
   items?: { id: string; quantity: number }[];
 }
 

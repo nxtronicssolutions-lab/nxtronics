@@ -2,16 +2,16 @@
 import {useEffect,useState} from 'react';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
-import {createUserWithEmailAndPassword,GoogleAuthProvider,sendPasswordResetEmail,signInWithEmailAndPassword,signInWithPopup,signOut} from 'firebase/auth';
+import {createUserWithEmailAndPassword,GoogleAuthProvider,sendEmailVerification,sendPasswordResetEmail,signInWithEmailAndPassword,signInWithPopup,signOut} from 'firebase/auth';
 import {identity} from '@nxtronics/shared';
 import {platform,useSession} from './shell';
-export function Login({admin=false}:{admin?:boolean}){
+export function Login({admin=false,destination='/account'}:{admin?:boolean;destination?:string}){
   const {user,demo}=useSession();
   const router=useRouter();
   const [mode,setMode]=useState<'login'|'register'|'reset'>('login');
   const [notice,setNotice]=useState('');
   const [busy,setBusy]=useState(false);
-  useEffect(()=>{if(user&&(!admin||user.admin))router.replace(admin?'/admin':'/account');},[user,admin,router]);
+  useEffect(()=>{if(user&&(!admin||user.admin))router.replace(admin?'/admin':destination);},[user,admin,router,destination]);
   async function submit(event:React.FormEvent<HTMLFormElement>){
     event.preventDefault();
     const data=new FormData(event.currentTarget);
@@ -20,7 +20,12 @@ export function Login({admin=false}:{admin?:boolean}){
     await authenticate(async()=>{
       const auth=platform.auth!;
       if(mode==='reset'){await sendPasswordResetEmail(auth,email);setNotice('If an account exists, a password reset email will arrive shortly.');return;}
-      return mode==='register'?createUserWithEmailAndPassword(auth,email,password):signInWithEmailAndPassword(auth,email,password);
+      if(mode==='register'){
+        const result=await createUserWithEmailAndPassword(auth,email,password);
+        void sendEmailVerification(result.user).catch(()=>{});
+        return result;
+      }
+      return signInWithEmailAndPassword(auth,email,password);
     });
   }
   async function authenticate(action:()=>Promise<{user:NonNullable<NonNullable<typeof platform.auth>['currentUser']>}|void>){
@@ -29,6 +34,7 @@ export function Login({admin=false}:{admin?:boolean}){
     try{
       const result=await action();
       if(result&&admin&&!(await identity(result.user)).admin){
+        if(result.user.email?.toLowerCase()==='nxtronicssolutions@gmail.com'&&!result.user.emailVerified)void sendEmailVerification(result.user).catch(()=>{});
         await signOut(platform.auth);setNotice('This account does not have administrator access.');
       }
     }catch{setNotice('Authentication could not be completed. Check your details and try again.');}

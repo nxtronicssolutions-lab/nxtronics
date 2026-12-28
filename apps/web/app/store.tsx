@@ -50,7 +50,7 @@ export function Store(){
   const [wish,setWish]=useState(false);
   const visible=rows.filter(row=>(!category||row.category===category)&&(!stock||Boolean(row.stock))&&(!wish||profile?.wishlist?.includes(row.id))&&[row.title,row.description,row.category].join(' ').toLowerCase().includes(search.toLowerCase()));
   if(sort) visible.sort((a,b)=>sort==='low'?(a.price??0)-(b.price??0):(b.price??0)-(a.price??0));
-  return <div className="wrap page"><span className="eyebrow">NXTRONICS HARDWARE</span><h1>Marketplace</h1><p>Browse boards, sensors, robotics kits and more.</p>
+  return <div className="wrap page"><span className="eyebrow">NXTRONICS HARDWARE</span><h1>Marketplace</h1><p>Browse boards, sensors, robotics kits and more.</p><Link className="button outline" href="/hardware-request">Request specific hardware</Link>
     <div className="filters"><label className="search"><Search size={18}/><input aria-label="Search products" placeholder="Search products..." value={search} onChange={e=>setSearch(e.target.value)}/></label>
       <select aria-label="Category" value={category} onChange={event=>setCategory(event.target.value)}><option value="">All categories</option>{[...new Set([...categories.map(row=>row.title),...rows.map(row=>row.category).filter(Boolean)])].map(label=><option key={label}>{label}</option>)}</select>
       <select aria-label="Sort products" value={sort} onChange={event=>setSort(event.target.value)}><option value="">Featured</option><option value="low">Price low to high</option><option value="high">Price high to low</option></select>
@@ -63,7 +63,7 @@ export function Store(){
 export function ProductDetail({id}:{id:string}){
   const {rows,loading,error}=useRows('products');
   const product=rows.find(row=>row.id===id);
-  return <div className="wrap page"><Link className="text-link" href="/store">← Marketplace</Link>{loading?<Loading/>:product?<div className="detail"><ProductCard product={product}/><div><span className="eyebrow">{product.category}</span><h1>{product.title}</h1><p>{product.description}</p><p>{product.stock??0} units available</p></div></div>:<p>{error||'Product unavailable.'}</p>}</div>;
+  return <div className="wrap page"><Link className="text-link" href="/store">← Marketplace</Link>{loading?<Loading/>:product?<div className="detail"><ProductCard product={product}/><div><span className="eyebrow">{product.category}</span><h1>{product.title}</h1><p>{product.description}</p><p>{product.stock??0} units available</p><Link className="button primary" href={'/hardware-request?product='+encodeURIComponent(product.id)}>Request hardware</Link></div></div>:<p>{error||'Product unavailable.'}</p>}</div>;
 }
 export function Cart(){
   const {user,profile,update,loading}=useSession();

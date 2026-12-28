@@ -1,13 +1,20 @@
 rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
-    function admin() { return request.auth != null && request.auth.token.admin == true; }
+    function admin() { return request.auth != null && request.auth.token.get('admin',false) == true && request.auth.token.get('email_verified',false) == true && request.auth.token.get('email','') == 'nxtronicssolutions@gmail.com'; }
     function owns(uid) { return request.auth != null && request.auth.uid == uid; }
     match /models/{uid}/{filename} {
       allow read: if owns(uid) || admin();
       allow create: if owns(uid) && filename.matches('^[a-zA-Z0-9-]+[.](stl|obj|3mf)$') &&
         request.resource.size > 0 && request.resource.size <= 20 * 1024 * 1024 &&
         request.resource.contentType == 'application/octet-stream';
+      allow delete: if admin();
+    }
+    match /projectReferences/{uid}/{filename} {
+      allow read: if owns(uid) || admin();
+      allow create: if owns(uid) && filename.matches('^[a-zA-Z0-9]+[.](pdf|png|jpg|jpeg|webp)$') &&
+        request.resource.size > 0 && request.resource.size <= 5 * 1024 * 1024 &&
+        request.resource.contentType in ['application/pdf','image/png','image/jpeg','image/webp'];
       allow delete: if admin();
     }
     match /products/{filename} {

@@ -2,22 +2,48 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
-    function admin() { return signedIn() && request.auth.token.admin == true; }
+    function admin() { return signedIn() && request.auth.token.get('admin',false) == true && request.auth.token.get('email_verified',false) == true && request.auth.token.get('email','') == 'nxtronicssolutions@gmail.com'; }
     function own(data) { return signedIn() && data.ownerId == request.auth.uid; }
     function text(value, min, max) { return value is string && value.size() >= min && value.size() <= max; }
     function publicData(name) { return name in ['products','categories','inventory','internships','trainingPrograms','projects','settings']; }
-    function requestData(name) { return name in ['orders','printRequests','applications','enrollments','supportTickets']; }
+    function requestData(name) { return name in ['orders','hardwareRequests','printRequests','applications','internshipApplications','enrollments','supportTickets']; }
     function customerData(name) { return requestData(name) || name in ['certificates','notifications']; }
     function basic(id) {
       let data = request.resource.data;
       return own(data) && data.id == id && text(data.title,3,160) &&
-        text(data.description,5,5000) && data.status == 'Submitted' && text(data.createdAt,10,40);
+        text(data.description,5,5000) && data.status == 'Submitted' && text(data.createdAt,10,40) && data.submittedAt == request.time;
     }
     function allowsReference(data) {
       return !('reference' in data) || text(data.reference,1,160);
     }
+    function contact(info) {
+      return info is map && info.keys().hasOnly(['name','email','mobile','whatsapp','institution','department','year','city']) &&
+        text(info.name,2,120) && text(info.email,3,254) && info.email.matches('^[^ @]+@[^ @]+[.][^ @]+$') &&
+        text(info.mobile,8,20) && info.mobile.matches('^[+]?[0-9][0-9 ()-]{7,18}$') &&
+        text(info.whatsapp,0,20) && (info.whatsapp == '' || info.whatsapp.matches('^[+]?[0-9][0-9 ()-]{7,18}$')) &&
+        text(info.institution,0,120) && text(info.department,0,120) && text(info.year,0,120) && text(info.city,0,120);
+    }
+    function projectRequest(id) {
+      let data = request.resource.data;
+      return own(data) && data.id == id && data.submittedAt == request.time && data.status == 'Request submitted' &&
+        data.keys().hasOnly(['id','ownerId','submittedAt','status','contact','title','category','description','requirements',
+          'technical','budget','expectedDate','team','teamSize','instructions','consent','referencePath','referenceName']) &&
+        contact(data.contact) && text(data.title,3,160) && text(data.description,10,5000) &&
+        data.category in ['Hardware and electronic components','Academic project development and guidance','3D printing',
+          'Custom 3D modelling','PCB design and prototyping','Embedded systems and IoT','Robotics','Website development',
+          'Android application development','AI and machine learning','Internships','Technical training','Workshops','Custom engineering solutions'] &&
+        text(data.requirements,0,3000) && text(data.technical,0,3000) && text(data.instructions,0,3000) &&
+        data.budget is number && data.budget >= 0 && data.budget <= 100000000 &&
+        data.expectedDate is string && data.expectedDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+        data.teamSize is int && ((data.team == 'Individual' && data.teamSize == 1) ||
+          (data.team == 'Group' && data.teamSize >= 2 && data.teamSize <= 100)) && data.consent == true &&
+        ((!('referencePath' in data) && !('referenceName' in data)) ||
+          (data.referencePath is string && data.referencePath.matches('^projectReferences/' + request.auth.uid + '/' + id + '[.](pdf|png|jpg|jpeg|webp)$') &&
+           text(data.referenceName,1,255)));
+    }
     function validPrint(data) {
-      return data.keys().hasOnly(['id','title','description','ownerId','createdAt','status','material','color','quantity','weight','filePath','fileName']) &&
+      return data.keys().hasOnly(['id','title','description','ownerId','createdAt','submittedAt','status','material','color','quantity','weight','filePath','fileName','contact']) &&
+        (!('contact' in data) || contact(data.contact)) &&
         data.material in ['PLA','PETG','ABS','TPU'] && data.color in ['Black','White','Electric Blue','Natural'] &&
         data.weight is number && data.weight >= 0 && data.weight <= 50000 &&
         data.quantity is int && data.quantity >= 1 && data.quantity <= 1000 &&
@@ -29,16 +55,22 @@ service cloud.firestore {
       let data = request.resource.data;
       return basic(id) && (
         (name == 'printRequests' && validPrint(data)) ||
-        (name == 'orders' && data.keys().hasOnly(['id','title','description','ownerId','createdAt','status','items']) &&
+        (name == 'orders' && data.keys().hasOnly(['id','title','description','ownerId','createdAt','submittedAt','status','items']) &&
           data.items is list && data.items.size() > 0 && data.items.size() <= 100) ||
+        (name == 'hardwareRequests' && data.keys().hasOnly(['id','title','description','ownerId','createdAt','submittedAt','status','contact','quantity','reference']) &&
+           contact(data.contact) && data.quantity is int && data.quantity >= 1 && data.quantity <= 10000 && allowsReference(data)) ||
+        (name == 'internshipApplications' && data.keys().hasOnly(['id','title','description','ownerId','createdAt','submittedAt','status','contact','reference','preferredDuration','skills']) &&
+           contact(data.contact) && text(data.contact.institution,1,120) && text(data.contact.department,1,120) &&
+           text(data.contact.year,1,120) && text(data.reference,1,160) && text(data.preferredDuration,1,120) && text(data.skills,1,3000)) ||
         (name in ['applications','enrollments','supportTickets'] &&
-          data.keys().hasOnly(['id','title','description','ownerId','createdAt','status','reference']) &&
+          data.keys().hasOnly(['id','title','description','ownerId','createdAt','submittedAt','status','reference']) &&
           allowsReference(data)));
     }
     function profile(uid) {
       let data = request.resource.data;
       return signedIn() && request.auth.uid == uid && own(data) && data.id == uid &&
-        data.keys().hasOnly(['id','title','ownerId','createdAt','name','wishlist','cart','resource']) &&
+        data.keys().hasOnly(['id','title','ownerId','createdAt','submittedAt','name','wishlist','cart','resource','contact']) &&
+        (!('contact' in data) || contact(data.contact)) &&
         text(data.title,1,320) && text(data.createdAt,10,40) &&
         (!('name' in data) || text(data.name,2,100)) &&
         (!('wishlist' in data) || (data.wishlist is list && data.wishlist.size() <= 300)) &&
@@ -49,6 +81,18 @@ service cloud.firestore {
       allow read: if publicData(name) || (customerData(name) && own(resource.data));
       allow create: if requestData(name) && validRequest(name,id);
       allow read, write: if admin() && (publicData(name) || customerData(name) || name == 'quotations');
+    }
+    match /projectRequests/{id} {
+      allow read: if admin() || own(resource.data);
+      allow create: if projectRequest(id);
+      allow update: if admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
+        ['status','quotation','finalPrice','deadline','archived','updatedAt']);
+    }
+    match /projectPrivate/{id} {
+      allow read, write: if admin();
+    }
+    match /payments/{id} {
+      allow read, write: if admin();
     }
     match /users/{uid} {
       allow get: if (signedIn() && request.auth.uid == uid) || admin();

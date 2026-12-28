@@ -9,8 +9,10 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_MODE": "demo"
-      }
+        "EXPO_PUBLIC_MODE": "firebase",
+        "EXPO_NO_METRO_WORKSPACE_ROOT": "1"
+      },
+      "environment": "production"
     },
     "production": {
       "autoIncrement": true,
@@ -18,7 +20,19 @@
         "buildType": "app-bundle"
       },
       "env": {
-        "EXPO_PUBLIC_MODE": "firebase"
+        "EXPO_PUBLIC_MODE": "firebase",
+        "EXPO_NO_METRO_WORKSPACE_ROOT": "1"
+      },
+      "environment": "production"
+    },
+    "demo": {
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_MODE": "demo",
+        "EXPO_NO_METRO_WORKSPACE_ROOT": "1"
       }
     }
   }

@@ -12,7 +12,7 @@ export default function Home(){
       <span className="eyebrow"><span className="dot"/> THE ENGINEERING WORKBENCH</span>
       <h1>From Ideas to<br/><em>Innovation.</em></h1>
       <HomeDescription/>
-      <div className="actions"><Link className="button primary" href="/store">Explore Marketplace <ArrowRight size={18}/></Link><Link className="button outline" href="/printing">Get a 3D Print Quote <ArrowUpRight size={17}/></Link></div>
+      <div className="actions"><Link className="button primary" href="/submit-project">Submit Your Project <ArrowRight size={18}/></Link><Link className="button outline" href="/store">Explore Marketplace <ArrowUpRight size={17}/></Link></div>
     </div></section>
     <section className="feature-strip"><div className="wrap feature-inner">
       <Link href="/store"><Cpu/> Electronics & Components</Link><Link href="/printing"><Boxes/> Custom 3D Printing</Link><Link href="/internships"><GraduationCap/> Hands-on Training</Link><Link href="/projects"><Zap/> Prototype Development</Link>

@@ -13,5 +13,8 @@
     "build": "npm run build -w @nxtronics/web",
     "check": "npm run check --workspaces",
     "test": "node --experimental-strip-types --test tests/*.test.mjs"
+  },
+  "devDependencies": {
+    "firebase-admin": "^14.7.0"
   }
 }
